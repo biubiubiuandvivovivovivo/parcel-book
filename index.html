@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>包裹单号本</title>
+<style>
+:root{
+--bg:#efece8;--box:#e3dfd9;--card:#fcfbf9;--ink:#3d393a;--mute:#857d7a;--line:#e4dfd9;
+--sa:#6b6466;--s0:#bb857f;--s1:#6f879d;--s2:#6f8a6c;--tint0:#f3e9e7;
+--sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace}
+@media(prefers-color-scheme:dark){:root{
+--bg:#222021;--box:#2d2a2b;--card:#1a1919;--ink:#ece7e3;--mute:#a39b98;--line:#3a3637;
+--sa:#b6aeb0;--s0:#dcb1ac;--s1:#a3b7c9;--s2:#a6bfa2;--tint0:#3a2f2e}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:hidden}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 80px}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.1;margin:0 0 4px;font-weight:800}
+.sub{margin:0 0 20px;color:var(--mute);font-size:15px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.link{background:none;border:0;padding:0;color:var(--mute);text-decoration:underline;font:inherit;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tab{background:var(--box);border:0;border-radius:12px;padding:10px 12px;text-align:left;color:var(--ink);cursor:pointer;font:inherit;min-height:44px;transition:background .15s}
+.tab b{display:block;font-size:clamp(24px,5vw,32px);line-height:1;font-weight:800}
+.tab span{font-size:13px}
+.tab span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+.tab[aria-pressed=true]{background:var(--c);color:var(--card)}
+.tab[aria-pressed=true] span::before{background:var(--card)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;font-family:var(--mono)}
+.bar input{flex:1 1 220px;width:auto}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);font-weight:500}
+.btn.main{background:var(--sa);border-color:var(--sa);color:var(--card)}
+.btn:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.list{display:grid;gap:12px}
+.grp{display:flex;align-items:center;gap:8px;margin:22px 2px -2px;font-weight:700;font-size:16px}
+.grp:first-child{margin-top:0}
+.grp i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.grp em{font-style:normal;font-weight:400;color:var(--mute)}
+.grp::after{content:"";flex:1;height:1px;background:var(--line);margin-left:6px}
+.label{background:var(--card);border-radius:14px;padding:14px 16px 12px 20px;box-shadow:0 1px 0 rgba(0,0,0,.06),0 6px 18px -12px rgba(0,0,0,.4);position:relative;overflow:hidden}
+.label::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--c)}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.no{font:700 clamp(17px,3.6vw,20px)/1.2 var(--mono);overflow-wrap:anywhere;flex:1 1 auto}
+.ic{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
+.what{font-weight:700;margin:6px 0 2px;font-size:17px}
+.pick{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:8px 8px 8px 14px;border-radius:10px;background:var(--tint0)}
+.pick span{font-size:13px;color:var(--mute);white-space:nowrap}
+.pick b{font:700 clamp(22px,5vw,28px)/1.1 var(--mono);letter-spacing:.06em;flex:1;overflow-wrap:anywhere}
+.stn{font-size:14px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.note{font-size:14px;margin:6px 0 0;color:var(--mute);white-space:pre-wrap}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.seg button{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
+.seg button[aria-pressed=true]{border-color:var(--c);background:var(--c);color:var(--card);font-weight:700}
+.empty{background:var(--card);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
+.gate{max-width:440px;margin:12vh auto 0;padding:0 16px}
+.gate .card{background:var(--card);border-radius:16px;padding:24px;display:grid;gap:12px;box-shadow:0 6px 24px -16px rgba(0,0,0,.5)}
+.gate p{margin:0;color:var(--mute);font-size:15px}
+.msg{font-size:14px;color:var(--mute);min-height:1.4em}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,14,8,.55)}
+form.f{padding:20px;display:grid;gap:12px}
+form.f h2{margin:0;font-size:22px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.danger{color:var(--s0);border-color:var(--s0);margin-right:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;font-size:15px;z-index:9;max-width:92vw}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:36px}
+@media(max-width:600px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){.label{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+
+<!-- 登录页 -->
+<section class="gate" id="v-login" hidden>
+  <div class="card">
+    <h1>包裹单号本</h1>
+    <p>输入你的邮箱，我们会发一封带登录链接的邮件，点一下就能进来，不需要密码。</p>
+    <form id="loginForm" style="display:grid;gap:10px">
+      <input id="email" type="email" required placeholder="name@example.com" autocomplete="email">
+      <button class="btn main" id="sendBtn">发送登录链接</button>
+    </form>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+</section>
+
+<!-- 没有权限 -->
+<section class="gate" id="v-denied" hidden>
+  <div class="card">
+    <h1>还不能进入</h1>
+    <p id="deniedText"></p>
+    <button class="btn" id="out2">换个邮箱登录</button>
+  </div>
+</section>
+
+<!-- 加载中 -->
+<section class="gate" id="v-loading"><p style="text-align:center;color:var(--mute)">加载中…</p></section>
+
+<!-- 主界面 -->
+<div class="wrap" id="v-app" hidden>
+  <h1>包裹单号本</h1>
+  <div class="sub"><span id="who"></span><button class="link" id="out">退出登录</button><span id="sync"></span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="搜索单号、物品、取件码、驿站…" aria-label="搜索">
+    <button class="btn main" id="add">＋ 添加单号</button>
+    <button class="btn" id="pdf">导出 PDF</button>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<dialog id="dlg"><form class="f" id="frm" method="dialog">
+  <h2 id="dt">添加单号</h2>
+  <label class="f">单号<span id="multi">（可一次粘贴多个，每行一个）</span><textarea id="f_no" rows="2" required></textarea></label>
+  <label class="f">物品<input id="f_what" placeholder="例如：冬季外套、零食"></label>
+  <div class="two">
+    <label class="f">方式<select id="f_way"><option>快递</option><option>转运</option><option>朋友代带</option><option>其他</option></select></label>
+    <label class="f">快递 / 转运公司<input id="f_car" placeholder="例如：PostNord、顺丰"></label>
+  </div>
+  <div class="two">
+    <label class="f">取件码<input id="f_code" placeholder="例如：391412" autocomplete="off"></label>
+    <label class="f">快递驿站 / 取件点<input id="f_stn" placeholder="例如：小区东门丰巢柜"></label>
+  </div>
+  <div class="two">
+    <label class="f">相关的人<input id="f_who" placeholder="例如：帮带的朋友"></label>
+    <label class="f">日期<input id="f_date" type="date"></label>
+  </div>
+  <label class="f">状态<select id="f_st"><option value="0">待取</option><option value="1">运输中</option><option value="2">已签收</option></select></label>
+  <label class="f">备注<input id="f_note" placeholder="费用、注意事项…"></label>
+  <div class="row"><button type="button" class="btn danger" id="del">删除</button><button type="button" class="btn" id="cancel">取消</button><button class="btn main" id="ok">保存</button></div>
+</form></dialog>
+
+<script src="vendor/supabase.js"></script>
+<script>
+{
+// ====== 1. 连接 Supabase（地址 + 公开钥匙）======
+const SB_URL = 'https://pdmahemjzffrregnustk.supabase.co';
+const SB_KEY = 'sb_publishable_Xv7kbVGF7Qemf8TsNwuIWw_fJ7Wc7Y8';
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+
+const ST = ['待取', '运输中', '已签收'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let items = [], filter = -1, editing = null, userId = null, channel = null, reloadTimer = null;
+try { const h = sessionStorage.getItem('pf'); if (h !== null) filter = +h } catch (e) {}
+
+function show(v) { for (const id of ['v-login', 'v-denied', 'v-loading', 'v-app']) $(id).hidden = id !== 'v-' + v }
+function toast(msg, undo) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast';
+  const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
+  if (undo) { const b = document.createElement('button'); b.textContent = '撤销'; b.onclick = () => { undo(); t.remove() }; t.appendChild(b) }
+  document.body.appendChild(t); setTimeout(() => t.remove(), 4500);
+}
+function fail(error) { console.error(error); toast('同步失败：' + (error?.message || '网络问题') + '，已重新读取'); load() }
+
+// ====== 2. 登录 ======
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('email').value.trim(); if (!email) return;
+  $('sendBtn').disabled = true; $('loginMsg').textContent = '发送中…';
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  $('sendBtn').disabled = false;
+  $('loginMsg').textContent = error
+    ? (/rate|security/i.test(error.message) ? '发送太频繁了，请过一会儿再试。' : '发送失败：' + error.message)
+    : `登录链接已发到 ${email}，请去邮箱点击链接。找不到的话看看垃圾邮件箱。`;
+});
+async function signOut() { if (channel) { sb.removeChannel(channel); channel = null } await sb.auth.signOut(); userId = null; show('login') }
+$('out').onclick = signOut; $('out2').onclick = signOut;
+
+async function handle(session) {
+  if (!session) { userId = null; show('login'); return }
+  if (session.user.id === userId) return;          // 同一个人，不用重复处理
+  userId = session.user.id;
+  show('loading');
+  const { data: ok, error } = await sb.rpc('is_allowed');
+  if (error || !ok) {
+    $('deniedText').textContent = `你的邮箱 ${session.user.email} 还不在名单里。请联系表格的主人把这个邮箱加进去，然后刷新页面。`;
+    show('denied'); return;
+  }
+  $('who').textContent = session.user.email;
+  show('app');
+  await load();
+  subscribe();
+}
+sb.auth.onAuthStateChange((_event, session) => { setTimeout(() => handle(session), 0) });
+
+// ====== 3. 读取数据 + 实时同步 ======
+async function load() {
+  $('sync').textContent = '· 同步中…';
+  const { data, error } = await sb.from('parcels').select('*').order('created_at', { ascending: false });
+  if (error) { $('sync').textContent = '· 读取失败，请刷新'; console.error(error); return }
+  items = data.map(r => ({ ...r, date: r.date || '' }));
+  $('sync').textContent = '';
+  render();
+}
+function subscribe() {
+  if (channel) return;
+  channel = sb.channel('parcels-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'parcels' }, () => {
+      clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 400);   // 别人改了，自动刷新
+    })
+    .subscribe();
+}
+
+// ====== 4. 显示 ======
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const c = [0, 0, 0]; items.forEach(i => c[i.st]++);
+  $('tabs').innerHTML = [[-1, '全部', items.length], ...ST.map((s, i) => [i, s, c[i]])].map(([v, n, k]) =>
+    `<button class="tab" data-f="${v}" aria-pressed="${filter === v}" style="--c:${v >= 0 ? 'var(--s' + v + ')' : 'var(--sa)'}"><b>${k}</b><span>${n}</span></button>`).join('');
+  const rows = items.filter(i => (filter < 0 || i.st === filter) && (!q || [i.no, i.what, i.who, i.car, i.note, i.way, i.code, i.station].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => a.st - b.st || String(b.date).localeCompare(String(a.date)));
+  $('list').innerHTML = rows.length ? rows.map((i, n) => {
+    const head = filter < 0 && (n === 0 || rows[n - 1].st !== i.st) ? `<div class="grp" style="--c:var(--s${i.st})"><i></i>${ST[i.st]}<em>${rows.filter(r => r.st === i.st).length} 件</em></div>` : '';
+    const real = i.no && i.no !== '—';
+    return head + `<article class="label" style="--c:var(--s${i.st})">
+      <div class="top"><div class="no">${esc(i.no || '—')}</div>
+        ${real ? `<button class="ic" data-copy="${esc(i.id)}">复制</button><a class="ic" target="_blank" rel="noopener" href="https://t.17track.net/zh-cn#nums=${encodeURIComponent(i.no)}">查物流</a>` : ''}
+        <button class="ic" data-edit="${esc(i.id)}">编辑</button></div>
+      <div class="what">${esc(i.what || '（未填写物品）')}</div>
+      ${i.code && i.st === 0 ? `<div class="pick"><span>取件码</span><b>${esc(i.code)}</b><button class="ic" data-copyc="${esc(i.id)}">复制</button></div>` : ''}
+      ${i.station ? `<div class="stn">驿站：${esc(i.station)}</div>` : ''}
+      <div class="meta"><span>${esc(i.way)}${i.car ? ' · ' + esc(i.car) : ''}</span>${i.who ? `<span>经手：${esc(i.who)}</span>` : ''}${i.code && i.st !== 0 ? `<span>取件码 ${esc(i.code)}</span>` : ''}${i.date ? `<span>${esc(i.date)}</span>` : ''}</div>
+      ${i.note ? `<p class="note">${esc(i.note)}</p>` : ''}
+      <div class="seg">${ST.map((s, k) => `<button data-st="${k}" data-id="${esc(i.id)}" aria-pressed="${i.st === k}" style="--c:var(--s${k})">${s}</button>`).join('')}</div>
+    </article>`}).join('') : `<div class="empty">${items.length ? '没有符合条件的包裹' : '还没有单号，点「＋ 添加单号」开始记录'}</div>`;
+}
+
+// ====== 5. 添加 / 编辑 / 删除 ======
+function openDlg(item) {
+  editing = item || null;
+  $('dt').textContent = item ? '编辑单号' : '添加单号'; $('multi').style.display = item ? 'none' : '';
+  $('del').style.display = item ? '' : 'none';
+  const i = item || { no: '', what: '', way: '快递', car: '', who: '', date: new Date().toISOString().slice(0, 10), st: 0, code: '', station: '', note: '' };
+  $('f_no').value = i.no === '—' ? '' : i.no; $('f_what').value = i.what; $('f_way').value = i.way; $('f_car').value = i.car;
+  $('f_who').value = i.who; $('f_date').value = i.date || ''; $('f_st').value = i.st; $('f_note').value = i.note;
+  $('f_code').value = i.code || ''; $('f_stn').value = i.station || '';
+  $('f_no').required = $('f_way').value !== '朋友代带';
+  $('dlg').showModal();
+}
+$('f_way').onchange = () => { $('f_no').required = $('f_way').value !== '朋友代带' };
+$('cancel').onclick = () => $('dlg').close();
+$('add').onclick = () => openDlg();
+$('q').oninput = render;
+
+$('frm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const base = { what: $('f_what').value.trim(), way: $('f_way').value, car: $('f_car').value.trim(), who: $('f_who').value.trim(),
+    date: $('f_date').value || null, st: +$('f_st').value, code: $('f_code').value.trim(), station: $('f_stn').value.trim(), note: $('f_note').value.trim() };
+  const nos = $('f_no').value.split(/[\n,，;；]+/).map(s => s.trim()).filter(Boolean);
+  $('ok').disabled = true;
+  let error;
+  if (editing) ({ error } = await sb.from('parcels').update({ ...base, no: nos.join(' ') || '—' }).eq('id', editing.id));
+  else ({ error } = await sb.from('parcels').insert((nos.length ? nos : ['—']).map(no => ({ ...base, no }))));
+  $('ok').disabled = false;
+  if (error) { fail(error); return }
+  $('dlg').close();
+  if (!editing && nos.length > 1) toast(`已添加 ${nos.length} 个单号`);
+  load();
+});
+$('del').onclick = async () => {
+  const row = editing; $('dlg').close();
+  items = items.filter(x => x.id !== row.id); render();
+  const { error } = await sb.from('parcels').delete().eq('id', row.id);
+  if (error) { fail(error); return }
+  toast('已删除 1 条', async () => {
+    const { error } = await sb.from('parcels').insert({ ...row, date: row.date || null });
+    if (error) fail(error); else load();
+  });
+};
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.f !== undefined) { filter = +t.dataset.f; try { sessionStorage.setItem('pf', filter) } catch (e) {} render() }
+  else if (t.dataset.st !== undefined) {
+    const it = items.find(x => x.id === t.dataset.id), v = +t.dataset.st; if (!it || it.st === v) return;
+    it.st = v; render();                                           // 先在页面上改，看起来更快
+    const { error } = await sb.from('parcels').update({ st: v }).eq('id', it.id);
+    if (error) fail(error);
+  }
+  else if (t.dataset.edit) openDlg(items.find(x => x.id === t.dataset.edit));
+  else if (t.dataset.copyc) { const it = items.find(x => x.id === t.dataset.copyc); copy(it.code, '取件码已复制') }
+  else if (t.dataset.copy) { const it = items.find(x => x.id === t.dataset.copy); copy(it.no, '单号已复制') }
+});
+async function copy(text, okMsg) { try { await navigator.clipboard.writeText(text); toast(okMsg) } catch (e) { toast('复制失败，请长按手动复制') } }
+
+// ====== 6. 导出 PDF ======
+const loadJS = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s) });
+$('pdf').onclick = async () => {
+  if (!items.length) { toast('还没有记录可以导出'); return }
+  const btn = $('pdf'); btn.disabled = true; btn.textContent = '生成中…';
+  let box = null;
+  try {
+    if (!window.html2canvas) await loadJS('vendor/html2canvas.min.js');
+    if (!window.jspdf) await loadJS('vendor/jspdf.umd.min.js');
+    const list = [...items].sort((a, b) => a.st - b.st || String(b.date).localeCompare(String(a.date)));
+    const k = [0, 0, 0]; list.forEach(i => k[i.st]++);
+    const col = ['#bb857f', '#6f879d', '#6f8a6c'];
+    const has = f => list.some(i => String(i[f] || '').trim());
+    const showWay = list.some(i => i.way !== '快递' || i.car || i.who);
+    const mono = 'font-family:ui-monospace,Menlo,Consolas,monospace';
+    const cols = [
+      ['#', (i, n) => String(n), 'width:30px;color:#a39b98'],
+      ['单号', i => esc(i.no || '—'), 'width:150px;white-space:nowrap;' + mono],
+      ['物品', i => esc(i.what), 'font-weight:500'],
+      ...(showWay ? [['方式', i => esc([i.way, i.car].filter(Boolean).join(' · ')) + (i.who ? '<div style="color:#857d7a">经手 ' + esc(i.who) + '</div>' : ''), 'width:92px']] : []),
+      ...(has('code') ? [['取件码', i => esc(i.code), 'width:96px;white-space:nowrap;font-weight:700;' + mono]] : []),
+      ...(has('station') ? [['驿站 / 取件点', i => esc(i.station), '']] : []),
+      ...(has('date') ? [['日期', i => esc(i.date), 'width:76px;white-space:nowrap']] : []),
+      ...(has('note') ? [['备注', i => esc(i.note), 'width:110px;white-space:pre-wrap']] : [])
+    ];
+    const th = 'padding:6px 8px;border-bottom:1.5px solid #d9d3cc;text-align:left;font-weight:500;font-size:11px;color:#857d7a;white-space:nowrap';
+    const td = 'padding:9px 8px;border-bottom:1px solid #eeeae5;vertical-align:top;text-align:left;line-height:1.5;overflow-wrap:anywhere';
+    const d0 = new Date(), p2 = x => String(x).padStart(2, '0');
+    const stamp = `${d0.getFullYear()}年${d0.getMonth() + 1}月${d0.getDate()}日 ${p2(d0.getHours())}:${p2(d0.getMinutes())}`;
+    const dot = c => `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${c}"></span>`;
+    const stat = (c, num, label) => `<div style="display:flex;align-items:center;gap:6px">${c ? dot(c) : ''}<b style="font-size:17px">${num}</b><span style="color:#857d7a">${label}</span></div>`;
+    let n = 0, first = true;
+    const groups = [0, 1, 2].filter(s => k[s]).map(s => {
+      const rows = list.filter(i => i.st === s);
+      const gap = first ? 0 : 24; first = false;
+      return `<div style="display:flex;align-items:center;gap:8px;margin:${gap}px 0 4px;font-size:15px;font-weight:700">${dot(col[s])}${ST[s]}<span style="font-weight:400;color:#857d7a">${rows.length} 件</span></div>
+<table style="width:100%;border-collapse:collapse;table-layout:fixed"><thead><tr>${cols.map(c => `<th style="${th};${c[2]}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(i => { const no = ++n; return `<tr>${cols.map(c => `<td style="${td};${c[2]}">${c[1](i, no)}</td>`).join('')}</tr>` }).join('')}</tbody></table>`;
+    }).join('');
+    box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-10000px;top:0;width:794px;padding:44px 40px 40px;background:#fff;color:#2b2829;font:12px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+    box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px"><div style="font-size:26px;line-height:1.1;font-weight:800">包裹单号本</div><div style="color:#857d7a">导出于 ${esc(stamp)}</div></div>
+<div style="display:flex;gap:22px;margin:16px 0 26px;padding:12px 16px;background:#f6f3ef;border-radius:8px">${stat('', list.length, '件 共计')}${[0, 1, 2].map(s => stat(col[s], k[s], ST[s])).join('')}</div>
+${groups}`;
+    document.body.appendChild(box);
+    const S = 2, W = 794, PH = 1123, M = 40;
+    const cv = await window.html2canvas(box, { scale: S, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: W });
+    const top0 = box.getBoundingClientRect().top, total = box.offsetHeight;
+    const ends = [...box.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect().bottom - top0);
+    const pages = []; let start = 0;
+    while (start < total - 1) {
+      const limit = start + (pages.length ? PH - 2 * M : PH - M);
+      if (limit >= total) { pages.push([start, total]); break }
+      const fit = ends.filter(e => e > start + 1 && e <= limit);
+      const cut = fit.length ? Math.max(...fit) : limit;
+      pages.push([start, cut]); start = cut;
+    }
+    const pdf = new window.jspdf.jsPDF({ unit: 'px', format: [W, PH], hotfixes: ['px_scaling'] });
+    pages.forEach(([a, b], i) => {
+      if (i) pdf.addPage([W, PH]);
+      const pc = document.createElement('canvas'); pc.width = W * S; pc.height = Math.ceil((b - a) * S);
+      const cx = pc.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, pc.width, pc.height);
+      cx.drawImage(cv, 0, a * S, W * S, (b - a) * S, 0, 0, W * S, (b - a) * S);
+      pdf.addImage(pc.toDataURL('image/jpeg', 0.92), 'JPEG', 0, i ? M : 0, W, b - a);
+      pdf.setFontSize(9); pdf.setTextColor(150); pdf.text(`${i + 1} / ${pages.length}`, W - M, PH - 18, { align: 'right' });
+    });
+    const ymd = d0.getFullYear() + '-' + p2(d0.getMonth() + 1) + '-' + p2(d0.getDate());
+    const url = URL.createObjectURL(pdf.output('blob'));
+    const a = document.createElement('a'); a.href = url; a.download = `包裹单号本-${ymd}.pdf`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('PDF 已导出');
+  } catch (e) { console.error(e); toast('导出失败，请重试') }
+  finally { box && box.remove(); btn.disabled = false; btn.textContent = '导出 PDF' }
+};
+
+// ====== 7. 启动 ======
+sb.auth.getSession().then(({ data }) => handle(data.session));
+}
+</script>
+</body>
+</html>

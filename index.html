@@ -57,6 +57,9 @@ button{font:inherit;cursor:pointer}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .seg button{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font-size:14px}
 .seg button[aria-pressed=true]{border-color:var(--c);background:var(--c);color:var(--card);font-weight:700}
+.pv{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:14px;max-height:180px;overflow:auto}
+.pv b{font-weight:600}.pv .r{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)}.pv .r:last-child{border:0}
+.pv code{font-family:var(--mono);flex:none}.pv .miss{color:var(--mute)}
 .empty{background:var(--card);border-radius:14px;padding:28px 20px;text-align:center;color:var(--mute)}
 .gate{max-width:440px;margin:12vh auto 0;padding:0 16px}
 .gate .card{background:var(--card);border-radius:16px;padding:24px;display:grid;gap:12px;box-shadow:0 6px 24px -16px rgba(0,0,0,.5)}
@@ -118,8 +121,10 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 
 <dialog id="dlg"><form class="f" id="frm" method="dialog">
   <h2 id="dt">添加单号</h2>
-  <label class="f">单号<span id="multi">（可一次粘贴多个，每行一个）</span><textarea id="f_no" rows="2" required></textarea></label>
-  <label class="f">物品<input id="f_what" placeholder="例如：冬季外套、零食"></label>
+  <label class="f">单号<span id="multi">（可以一次写很多行，每行：单号 + 空格 + 物品）</span><textarea id="f_no" rows="3" required placeholder="73739348436524 吐司条捏捏
+YT0732491261220 遮瑕试色小样"></textarea></label>
+  <div class="pv" id="pv" hidden></div>
+  <label class="f"><span>物品<span id="whatHint">（某行没写物品时，用这里的）</span></span><input id="f_what" placeholder="例如：冬季外套、零食"></label>
   <div class="two">
     <label class="f">方式<select id="f_way"><option>快递</option><option>转运</option><option>朋友代带</option><option>其他</option></select></label>
     <label class="f">快递 / 转运公司<input id="f_car" placeholder="例如：PostNord、顺丰"></label>
@@ -237,13 +242,15 @@ function render() {
 // ====== 5. 添加 / 编辑 / 删除 ======
 function openDlg(item) {
   editing = item || null;
-  $('dt').textContent = item ? '编辑单号' : '添加单号'; $('multi').style.display = item ? 'none' : '';
+  $('dt').textContent = item ? '编辑单号' : '添加单号'; $('multi').style.display = $('whatHint').style.display = item ? 'none' : '';
+  $('f_no').placeholder = item ? '' : '73739348436524 吐司条捏捏\nYT0732491261220 遮瑕试色小样';
   $('del').style.display = item ? '' : 'none';
   const i = item || { no: '', what: '', way: '快递', car: '', who: '', date: new Date().toISOString().slice(0, 10), st: 0, code: '', station: '', note: '' };
   $('f_no').value = i.no === '—' ? '' : i.no; $('f_what').value = i.what; $('f_way').value = i.way; $('f_car').value = i.car;
   $('f_who').value = i.who; $('f_date').value = i.date || ''; $('f_st').value = i.st; $('f_note').value = i.note;
   $('f_code').value = i.code || ''; $('f_stn').value = i.station || '';
   $('f_no').required = $('f_way').value !== '朋友代带';
+  preview();
   $('dlg').showModal();
 }
 $('f_way').onchange = () => { $('f_no').required = $('f_way').value !== '朋友代带' };
@@ -251,19 +258,36 @@ $('cancel').onclick = () => $('dlg').close();
 $('add').onclick = () => openDlg();
 $('q').oninput = render;
 
+// 批量：每行「单号 + 空格/逗号/冒号 + 物品」，物品可以不写
+function parseLines(text) {
+  return text.split(/\n+/).map(s => s.trim()).filter(Boolean).map(line => {
+    const m = line.match(/^([A-Za-z0-9][A-Za-z0-9-]{3,})(?:(?:[\s,，;；:：、]+|(?=[^\x00-\x7F]))(.*))?$/);
+    return m ? { no: m[1], what: (m[2] || '').trim() } : { no: line, what: '' };
+  });
+}
+function preview() {
+  const pv = $('pv');
+  if (editing) { pv.hidden = true; return }
+  const rows = parseLines($('f_no').value), fallback = $('f_what').value.trim();
+  if (rows.length < 2 && !(rows[0] && rows[0].what)) { pv.hidden = true; return }
+  pv.hidden = false;
+  pv.innerHTML = `<b>将添加 ${rows.length} 条：</b>` + rows.map(r => `<div class="r"><code>${esc(r.no)}</code>${r.what ? `<span>${esc(r.what)}</span>` : `<span class="miss">${fallback ? esc(fallback) : '（未写物品）'}</span>`}</div>`).join('');
+}
+$('f_no').oninput = preview; $('f_what').oninput = preview;
+
 $('frm').addEventListener('submit', async e => {
   e.preventDefault();
   const base = { what: $('f_what').value.trim(), way: $('f_way').value, car: $('f_car').value.trim(), who: $('f_who').value.trim(),
     date: $('f_date').value || null, st: +$('f_st').value, code: $('f_code').value.trim(), station: $('f_stn').value.trim(), note: $('f_note').value.trim() };
-  const nos = $('f_no').value.split(/[\n,，;；]+/).map(s => s.trim()).filter(Boolean);
+  const rows = editing ? [] : parseLines($('f_no').value);
   $('ok').disabled = true;
   let error;
-  if (editing) ({ error } = await sb.from('parcels').update({ ...base, no: nos.join(' ') || '—' }).eq('id', editing.id));
-  else ({ error } = await sb.from('parcels').insert((nos.length ? nos : ['—']).map(no => ({ ...base, no }))));
+  if (editing) ({ error } = await sb.from('parcels').update({ ...base, no: $('f_no').value.trim() || '—' }).eq('id', editing.id));
+  else ({ error } = await sb.from('parcels').insert((rows.length ? rows : [{ no: '—', what: '' }]).map(r => ({ ...base, no: r.no, what: r.what || base.what }))));
   $('ok').disabled = false;
   if (error) { fail(error); return }
   $('dlg').close();
-  if (!editing && nos.length > 1) toast(`已添加 ${nos.length} 个单号`);
+  if (!editing && rows.length > 1) toast(`已添加 ${rows.length} 个单号`);
   load();
 });
 $('del').onclick = async () => {

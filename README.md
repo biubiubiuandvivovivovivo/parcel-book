@@ -11,7 +11,7 @@ A small web app for international students to keep track of parcels — courier 
 - **Three statuses**: *To pick up* · *In transit* · *Delivered*. Switch with one tap, filter by status, and see a count for each.
 - **Pickup codes front and center**: for parcels waiting to be picked up, the pickup code is shown in large type with a copy button, ready at the locker.
 - **Pickup point, carrier, person and notes** for every parcel. Supports parcels carried by friends, which have no tracking number.
-- **Batch add**: paste several tracking numbers at once, one per line.
+- **Batch add**: write one parcel per line as `tracking number + item`, e.g. `73739348436524 Toast squishy`, and check the preview before saving.
 - **Search** by tracking number, item, pickup code or pickup point.
 - **Track a parcel** on 17TRACK with one tap.
 - **Export to PDF**: an A4 list grouped by status, with page numbers.

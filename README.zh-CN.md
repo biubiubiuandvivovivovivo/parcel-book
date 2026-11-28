@@ -43,11 +43,17 @@
 
 ## 管理谁能用
 
-加一个朋友：
+**在网页上管理（推荐）。** 先运行一次 [`supabase/admin.sql`](supabase/admin.sql)，再把自己设为管理员：
 ```sql
-insert into public.allowed_emails (email) values ('friend@example.com');
+update public.allowed_emails set admin = true where email = 'you@example.com';
 ```
+管理员登录后，「退出登录」旁边会多一个「成员管理」，可以在那里查看名单、添加和移除成员。管理员不能把自己移除；从网页上加进来的人不会是管理员。
 
+**用 SQL 管理。** 加一个朋友（已经在名单里的会自动跳过）：
+```sql
+insert into public.allowed_emails (email) values ('friend@example.com')
+on conflict (email) do nothing;
+```
 移除一个人：
 ```sql
 delete from public.allowed_emails where email = 'friend@example.com';

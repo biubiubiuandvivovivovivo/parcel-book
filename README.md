@@ -43,11 +43,17 @@ The Supabase URL and publishable key in `index.html` are meant to be public. The
 
 ## Managing access
 
-Add a friend:
+**From the web page (recommended).** Run [`supabase/admin.sql`](supabase/admin.sql) once, then mark yourself as admin:
 ```sql
-insert into public.allowed_emails (email) values ('friend@example.com');
+update public.allowed_emails set admin = true where email = 'you@example.com';
 ```
+Admins see a **Members** link next to *Sign out*, where they can list, add and remove members. Admins can't remove themselves, and members added from the page are never admins.
 
+**With SQL.** Add a friend (already-listed emails are skipped):
+```sql
+insert into public.allowed_emails (email) values ('friend@example.com')
+on conflict (email) do nothing;
+```
 Remove someone:
 ```sql
 delete from public.allowed_emails where email = 'friend@example.com';

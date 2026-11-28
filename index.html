@@ -67,8 +67,15 @@ button{font:inherit;cursor:pointer}
 .msg{font-size:14px;color:var(--mute);min-height:1.4em}
 dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,14,8,.55)}
-form.f{padding:20px;display:grid;gap:12px}
-form.f h2{margin:0;font-size:22px}
+form.f,.pane{padding:20px;display:grid;gap:12px}
+form.f h2,.pane h2{margin:0;font-size:22px}
+.pane p{margin:0;color:var(--mute);font-size:14px}
+.addrow{display:flex;gap:8px}.addrow input{flex:1}
+.mlist{display:grid;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-height:300px;overflow-y:auto}
+.mrow{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);min-height:48px}.mrow:last-child{border-bottom:0}
+.mrow .e{flex:1;overflow-wrap:anywhere}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--box);color:var(--mute);white-space:nowrap}
+.share{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.share code{font-family:var(--mono);color:var(--ink);overflow-wrap:anywhere}
 label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -109,7 +116,7 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 <!-- 主界面 -->
 <div class="wrap" id="v-app" hidden>
   <h1>包裹单号本</h1>
-  <div class="sub"><span id="who"></span><button class="link" id="out">退出登录</button><span id="sync"></span></div>
+  <div class="sub"><span id="who"></span><button class="link" id="members" hidden>成员管理</button><button class="link" id="out">退出登录</button><span id="sync"></span></div>
   <div class="tabs" id="tabs"></div>
   <div class="bar">
     <input id="q" type="search" placeholder="搜索单号、物品、取件码、驿站…" aria-label="搜索">
@@ -142,6 +149,16 @@ YT0732491261220 遮瑕试色小样"></textarea></label>
   <div class="row"><button type="button" class="btn danger" id="del">删除</button><button type="button" class="btn" id="cancel">取消</button><button class="btn main" id="ok">保存</button></div>
 </form></dialog>
 
+<dialog id="mdlg"><div class="pane">
+  <h2>成员管理</h2>
+  <p>名单里的人，用自己的邮箱登录后就能查看和编辑包裹。</p>
+  <form id="mform" class="addrow"><input id="m_email" type="text" placeholder="朋友的邮箱，多个用空格或逗号隔开" autocomplete="off" autocapitalize="off"><button class="btn main" id="m_add">添加</button></form>
+  <div class="msg" id="m_msg"></div>
+  <div class="mlist" id="m_list"></div>
+  <div class="share">加好之后，把网址发给对方：<code id="m_url"></code><button class="ic" id="m_copy" type="button">复制网址</button></div>
+  <div class="row"><button class="btn" id="m_close" type="button">关闭</button></div>
+</div></dialog>
+
 <script src="vendor/supabase.js"></script>
 <script>
 {
@@ -153,6 +170,7 @@ const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { flowType: 'implicit',
 const ST = ['待取', '运输中', '已签收'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let myEmail = '';
 let items = [], filter = -1, editing = null, userId = null, channel = null, reloadTimer = null;
 try { const h = sessionStorage.getItem('pf'); if (h !== null) filter = +h } catch (e) {}
 
@@ -177,7 +195,7 @@ $('loginForm').addEventListener('submit', async e => {
     ? (/rate|security/i.test(error.message) ? '发送太频繁了，请过一会儿再试。' : '发送失败：' + error.message)
     : `登录链接已发到 ${email}，请去邮箱点击链接。找不到的话看看垃圾邮件箱。`;
 });
-async function signOut() { if (channel) { sb.removeChannel(channel); channel = null } await sb.auth.signOut(); userId = null; show('login') }
+async function signOut() { if (channel) { sb.removeChannel(channel); channel = null } await sb.auth.signOut(); userId = null; $('members').hidden = true; show('login') }
 $('out').onclick = signOut; $('out2').onclick = signOut;
 
 async function handle(session) {
@@ -191,6 +209,8 @@ async function handle(session) {
     show('denied'); return;
   }
   $('who').textContent = session.user.email;
+  myEmail = session.user.email.toLowerCase();
+  sb.rpc('is_admin').then(({ data }) => { $('members').hidden = !data });   // 只有管理员能看到「成员管理」
   show('app');
   await load();
   subscribe();
@@ -310,10 +330,50 @@ document.addEventListener('click', async e => {
     const { error } = await sb.from('parcels').update({ st: v }).eq('id', it.id);
     if (error) fail(error);
   }
+  else if (t.dataset.rm) removeMember(t);
   else if (t.dataset.edit) openDlg(items.find(x => x.id === t.dataset.edit));
   else if (t.dataset.copyc) { const it = items.find(x => x.id === t.dataset.copyc); copy(it.code, '取件码已复制') }
   else if (t.dataset.copy) { const it = items.find(x => x.id === t.dataset.copy); copy(it.no, '单号已复制') }
 });
+// ====== 成员管理（只有管理员能用）======
+async function loadMembers() {
+  const { data, error } = await sb.from('allowed_emails').select('email,admin,added_at').order('admin', { ascending: false }).order('added_at');
+  if (error) { $('m_msg').textContent = '读取失败：' + error.message; return }
+  $('m_list').innerHTML = data.map(m => {
+    const me = m.email.toLowerCase() === myEmail;
+    return `<div class="mrow"><span class="e">${esc(m.email)}</span>${m.admin ? '<span class="tag">管理员</span>' : ''}${me ? '<span class="tag">你</span>' : `<button class="ic" data-rm="${esc(m.email)}">移除</button>`}</div>`;
+  }).join('') || '<div class="mrow">名单是空的</div>';
+}
+const siteUrl = () => location.origin + location.pathname;
+$('members').onclick = () => { $('m_msg').textContent = ''; $('m_url').textContent = siteUrl(); $('m_list').innerHTML = '<div class="mrow">读取中…</div>'; $('mdlg').showModal(); loadMembers() };
+$('m_close').onclick = () => $('mdlg').close();
+$('m_copy').onclick = () => copy(siteUrl(), '网址已复制');
+$('mform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const list = [...new Set($('m_email').value.split(/[\s,，;；]+/).map(s => s.trim().toLowerCase()).filter(Boolean))];
+  if (!list.length) return;
+  const bad = list.filter(x => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+  if (bad.length) { $('m_msg').textContent = '这些看起来不像邮箱：' + bad.join('、'); return }
+  $('m_add').disabled = true;
+  const { error } = await sb.from('allowed_emails').upsert(list.map(email => ({ email })), { onConflict: 'email', ignoreDuplicates: true });
+  $('m_add').disabled = false;
+  if (error) { $('m_msg').textContent = '添加失败：' + error.message; return }
+  $('m_email').value = '';
+  $('m_msg').textContent = `已添加 ${list.length} 个邮箱（已经在名单里的会自动跳过）`;
+  loadMembers();
+});
+async function removeMember(btn) {
+  if (btn.dataset.sure !== '1') {                       // 第一次点：变成「确认移除？」，防止手滑
+    btn.dataset.sure = '1'; btn.textContent = '确认移除？';
+    setTimeout(() => { if (btn.isConnected) { btn.dataset.sure = ''; btn.textContent = '移除' } }, 3000);
+    return;
+  }
+  const email = btn.dataset.rm;
+  const { error } = await sb.from('allowed_emails').delete().eq('email', email);
+  $('m_msg').textContent = error ? '移除失败：' + error.message : '已移除 ' + email;
+  loadMembers();
+}
+
 async function copy(text, okMsg) { try { await navigator.clipboard.writeText(text); toast(okMsg) } catch (e) { toast('复制失败，请长按手动复制') } }
 
 // ====== 6. 导出 PDF ======
